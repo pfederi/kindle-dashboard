@@ -63,7 +63,7 @@ function columns(words: PdfWord[], days: number, label: string): number[] {
 
 /**
  * One person's duties from the positions on the page: the day columns come from the header row, the
- * person's band reaches from just above their name to the «Überstunden» row below it. Two times in a
+ * person's band reaches from just above their name to the «Überstunden» (December: «Überst.») row below it. Two times in a
  * cell are a duty, a code or nothing a day off; anything else stops the import.
  */
 export function parseRoster(page: PdfPage, name: string): Roster {
@@ -80,7 +80,7 @@ export function parseRoster(page: PdfPage, name: string): Roster {
   if (!person) throw new RosterError(`Name «${name}» nicht gefunden`);
   // The start times sit a little higher than the name.
   const top = person.y + width / 3;
-  const below = words.filter((w) => w.text.startsWith('Überstunden') && w.y < person.y).sort((a, b) => b.y - a.y)[0];
+  const below = words.filter((w) => w.text.startsWith('Überst') && w.y < person.y).sort((a, b) => b.y - a.y)[0];
   const bottom = below ? below.y + 2 : person.y - 2 * width;
 
   const cells: PdfWord[][] = centres.map(() => []);

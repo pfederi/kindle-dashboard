@@ -18,14 +18,16 @@ const DELTA =
   '25:- 26:w13:30-22:30 27:w13:30-22:30 28:w13:30-22:30 29:- 30:s07:30-16:25';
 
 /** A plan of `days` columns with one person «Zeta»; per day the words in its cell, top to bottom. */
-function plan(cells: Record<number, string[]>, opts: { month?: string; days?: number } = {}): PdfPage {
+function plan(cells: Record<number, string[]>, opts: { month?: string; days?: number; overtime?: string; below?: string[] } = {}): PdfPage {
   const col = (d: number) => 60 + 24 * (d - 1);
   const words: PdfWord[] = [
     { text: opts.month ?? 'November', x: 438, y: 511, w: 50 },
     ...'2026'.split('').map((text, i) => ({ text, x: 591 + 24 * i, y: 511, w: 6 })),
     ...Array.from({ length: opts.days ?? 30 }, (_, i) => ({ text: `${i + 1}.`, x: col(i + 1) - 5, y: 440, w: 10 })),
     { text: 'Zeta', x: 3, y: 300, w: 20 },
-    { text: 'Überstunden', x: 3, y: 280, w: 40 },
+    { text: opts.overtime ?? 'Überstunden', x: 3, y: 280, w: 40 },
+    // The next person's times, right below the overtime row.
+    ...(opts.below ?? []).map((text, i) => ({ text, x: col(1) - 8, y: 270 - 10 * i, w: 16 })),
   ];
   for (const [day, texts] of Object.entries(cells)) texts.forEach((text, i) => words.push({ text, x: col(Number(day)) - 8, y: 302 - 10 * i, w: 16 }));
   return { words, rects: [] };
@@ -54,6 +56,11 @@ describe('parseRoster', () => {
     const r = parseRoster(plan({ 1: ['22:00', '06:00'], 2: ['K'], 3: ['fe'] }), 'Zeta');
     expect(r.days[1]).toEqual({ kind: 'work', start: '22:00', end: '06:00' });
     expect([r.days[2], r.days[3], r.days[4]]).toEqual([{ kind: 'free' }, { kind: 'free' }, { kind: 'free' }]);
+  });
+
+  it('ends the band at «Überst.» as in the December plan, so the next person\'s times stay out', () => {
+    const page = plan({ 1: ['7:30', '16:25'] }, { overtime: 'Überst.', below: ['06:00', '14:54'] });
+    expect(parseRoster(page, 'Zeta').days[1]).toEqual({ kind: 'school', start: '07:30', end: '16:25' });
   });
 
   it('refuses what it cannot read, saying why', () => {
